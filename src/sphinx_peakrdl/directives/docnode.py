@@ -8,7 +8,7 @@ from sphinx import addnodes
 from docutils import nodes
 from docutils.parsers.rst import directives
 
-from systemrdl.node import Node, RegNode, AddressableNode, SignalNode, RootNode
+from systemrdl.node import Node, RegNode, FieldNode, AddressableNode, SignalNode, RootNode
 from systemrdl.rdltypes.references import PropertyReference
 from systemrdl.source_ref import FileSourceRef, DetailedFileSourceRef
 
@@ -18,6 +18,18 @@ from ..markdown.render import render_to_docutils
 
 
 logger = logging.getLogger(__name__)
+
+def fields_in_display_order(rdl_node: RegNode) -> "list[FieldNode]":
+    """
+    Return the fields of a register in the order of their bit numbers as the
+    register's bit ordering writes them: from the highest bit number down for
+    lsb0 registers (e.g. [31:16] before [15:0]), from bit 0 up for msb0
+    registers (e.g. [0:15] before [16:31]).
+    """
+    fields = rdl_node.fields()
+    if rdl_node.is_msb0_order:
+        return list(fields)
+    return list(reversed(fields))
 
 def link_to_option(argument) -> str:
     return directives.choice(argument, ("html", "doc"))
@@ -218,7 +230,7 @@ class RDLDocNodeDirective(SphinxDirective):
 
         # Field Table
         table = Table(["Bits", "Identifier", "Access", "Reset", "Name"])
-        for field in reversed(rdl_node.fields()):
+        for field in fields_in_display_order(rdl_node):
             # Is actual field
             if field.width == 1:
                 bitrange = f"[{field.lsb}]"
@@ -255,7 +267,7 @@ class RDLDocNodeDirective(SphinxDirective):
 
         # Field descriptions
         def_list = nodes.definition_list()
-        for field in reversed(rdl_node.fields()):
+        for field in fields_in_display_order(rdl_node):
             desc = field.get_property("desc")
             if not desc:
                 continue
