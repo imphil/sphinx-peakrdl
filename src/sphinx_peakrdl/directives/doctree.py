@@ -1,6 +1,7 @@
 from typing import Sequence, Optional
 
 from docutils import nodes
+from docutils.parsers.rst import directives
 
 from sphinx.util import logging
 
@@ -14,12 +15,15 @@ logger = logging.getLogger(__name__)
 class RDLDocTreeDirective(RDLDocNodeDirective):
 
     option_spec = {
+        "reset-column": directives.flag, "no-reset-column": directives.flag,
         "link-to": link_to_option,
         # TODO: option for top to have heading or not
         # TODO: option to skip top
     }
 
     def run(self) -> Sequence[nodes.Node]:
+        self.resolve_options()
+
         # Try to lookup node
         relative_to_path: Optional[str] = self.env.ref_context.get("rdl:relative-to")
         rdl_node = lookup_rdl_node(self.target, relative_to_path)

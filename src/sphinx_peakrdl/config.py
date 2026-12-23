@@ -32,6 +32,7 @@ def setup_config(app: "Sphinx") -> None:
 
     # Inline doc settings
     app.add_config_value("peakrdl_doc_wrap_section", True, "env", [bool])
+    app.add_config_value("peakrdl_doc_reset_column", True, "env", [bool])
 
 
 def elaborate_config_callback(app: "Sphinx", cfg: "Config") -> None:

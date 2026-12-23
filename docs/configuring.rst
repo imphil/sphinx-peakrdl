@@ -137,3 +137,15 @@ Inline docnode/doctree settings
     .. note::
         Cross-references will not be able to link to a :rst:dir:`rdl:docnode` if
         it is not wrapped in a section heading.
+
+
+.. confval:: peakrdl_doc_reset_column
+    :type: :code-py:`bool`
+    :default: :code-py:`True`
+
+    Whether register field tables show a "Reset" column.
+    Disabling it is useful if the register model does not specify reset values.
+
+    Configures the default behavior for all :rst:dir:`rdl:docnode` and
+    :rst:dir:`rdl:doctree` directives.
+    If not explicitly specified, behavior is determined by this setting.

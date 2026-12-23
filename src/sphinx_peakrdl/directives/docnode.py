@@ -31,6 +31,7 @@ class RDLDocNodeDirective(SphinxDirective):
 
     option_spec = {
         "wrap-section": directives.flag, "no-wrap-section": directives.flag,
+        "reset-column": directives.flag, "no-reset-column": directives.flag,
         "link-to": link_to_option,
     }
 
@@ -42,14 +43,24 @@ class RDLDocNodeDirective(SphinxDirective):
     def domain(self) -> Domain:
         return self.env.get_domain("rdl")
 
-    def run(self) -> Sequence[nodes.Node]:
-        # Resolve options
-        if "no-wrap-section" in self.options:
-            self.options["wrap-section"] = False
-        elif "wrap-section" in self.options:
-            self.options["wrap-section"] = True
+    def resolve_flag_option(self, name: str, default: bool) -> None:
+        """
+        Resolve a pair of ``name``/``no-name`` flag options into a boolean
+        ``self.options[name]``, falling back to ``default`` if neither is given.
+        """
+        if f"no-{name}" in self.options:
+            self.options[name] = False
+        elif name in self.options:
+            self.options[name] = True
         else:
-            self.options["wrap-section"] = self.config.peakrdl_doc_wrap_section
+            self.options[name] = default
+
+    def resolve_options(self) -> None:
+        self.resolve_flag_option("wrap-section", self.config.peakrdl_doc_wrap_section)
+        self.resolve_flag_option("reset-column", self.config.peakrdl_doc_reset_column)
+
+    def run(self) -> Sequence[nodes.Node]:
+        self.resolve_options()
 
         # Try to lookup node
         relative_to_path: Optional[str] = self.env.ref_context.get("rdl:relative-to")
@@ -217,7 +228,11 @@ class RDLDocNodeDirective(SphinxDirective):
         desc_paragraph = self.get_rdl_desc(rdl_node)
 
         # Field Table
-        table = Table(["Bits", "Identifier", "Access", "Reset", "Name"])
+        show_reset = self.options["reset-column"]
+        if show_reset:
+            table = Table(["Bits", "Identifier", "Access", "Reset", "Name"])
+        else:
+            table = Table(["Bits", "Identifier", "Access", "Name"])
         for field in reversed(rdl_node.fields()):
             # Is actual field
             if field.width == 1:
@@ -245,13 +260,11 @@ class RDLDocNodeDirective(SphinxDirective):
             else:
                 reset = self.get_rdl_xref(reset_value)
 
-            table.add_row([
-                bitrange,
-                field.inst_name,
-                access,
-                reset,
-                field.get_property("name", default="-"),
-            ])
+            row = [bitrange, field.inst_name, access]
+            if show_reset:
+                row.append(reset)
+            row.append(field.get_property("name", default="-"))
+            table.add_row(row)
 
         # Field descriptions
         def_list = nodes.definition_list()

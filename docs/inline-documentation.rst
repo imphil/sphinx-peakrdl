@@ -28,6 +28,20 @@ if the desired output is PDF.
         If this option is not specified, behavior is determined by the
         :confval:`peakrdl_doc_wrap_section` setting.
 
+    .. rst:directive:option:: reset-column:
+
+        If set, shows the "Reset" column in register field tables.
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
+
+    .. rst:directive:option:: no-reset-column:
+
+        If set, hides the "Reset" column in register field tables.
+        This is useful if the register model does not specify reset values.
+
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
+
     .. rst:directive:option:: link-to:
 
         Overrides the link taret preference.
@@ -44,6 +58,20 @@ if the desired output is PDF.
     generate all child docnodes recursively.
 
     .. rubric:: Options
+
+    .. rst:directive:option:: reset-column:
+
+        If set, shows the "Reset" column in register field tables.
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
+
+    .. rst:directive:option:: no-reset-column:
+
+        If set, hides the "Reset" column in register field tables.
+        This is useful if the register model does not specify reset values.
+
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
 
     .. rst:directive:option:: link-to:
 
