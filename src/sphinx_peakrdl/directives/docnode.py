@@ -1,3 +1,4 @@
+import os
 from typing import Sequence, Optional, List, Tuple
 
 from sphinx.domains import Domain
@@ -95,7 +96,18 @@ class RDLDocNodeDirective(SphinxDirective):
         self.resolve_flag_option("wrap-section", self.config.peakrdl_doc_wrap_section)
         self.resolve_flag_option("reset-column", self.config.peakrdl_doc_reset_column)
 
+    def note_input_dependencies(self) -> None:
+        """
+        Record the PeakRDL input files as dependencies of the current document,
+        so that Sphinx reads the document again when one of them changes.
+        """
+        for file in self.config.peakrdl_input_files:
+            # Input files are opened relative to the working directory, see
+            # build.compile_input_callback()
+            self.env.note_dependency(os.path.abspath(file))
+
     def run(self) -> Sequence[nodes.Node]:
+        self.note_input_dependencies()
         self.resolve_options()
 
         # Try to lookup node

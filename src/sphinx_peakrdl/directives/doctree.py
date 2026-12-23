@@ -22,6 +22,7 @@ class RDLDocTreeDirective(RDLDocNodeDirective):
     }
 
     def run(self) -> Sequence[nodes.Node]:
+        self.note_input_dependencies()
         self.resolve_options()
 
         # Try to lookup node
