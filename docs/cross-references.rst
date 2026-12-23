@@ -39,6 +39,25 @@ Cross-references can link to inline register reference content, or dynamic HTML 
     an inline :rst:dir:`docnode`, regardless of the :confval:`peakrdl_default_link_to` setting.
 
 
+References without a role
+--------------------------
+
+RDL paths can also be referenced without one of the roles above, for example
+with Sphinx's generic ``any`` role, or with a Markdown link if you write your
+documentation with MyST. These resolve like :rst:role:`rdl:ref`.
+
+.. code-block:: rst
+
+    :any:`path.to.my_block.my_register`
+
+.. code-block:: md
+
+    [My Awesome Register](#path.to.my_block.my_register)
+
+If another target has the same name, for example a section label, Sphinx
+reports the reference as ambiguous.
+
+
 .. rst:directive:: .. rdl:relative-to:: path
 
     It can be cumbersome to always specify the full register hierarchy in your docs.
