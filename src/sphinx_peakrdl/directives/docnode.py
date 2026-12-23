@@ -9,6 +9,7 @@ from docutils import nodes
 from docutils.parsers.rst import directives
 
 from systemrdl.node import Node, RegNode, FieldNode, AddressableNode, SignalNode, RootNode
+from systemrdl.rdltypes import AccessType, OnReadType, OnWriteType
 from systemrdl.rdltypes.references import PropertyReference
 from systemrdl.source_ref import FileSourceRef, DetailedFileSourceRef
 
@@ -18,6 +19,29 @@ from ..markdown.render import render_to_docutils
 
 
 logger = logging.getLogger(__name__)
+
+#: Explanations of the values of the sw, onread, and onwrite field properties,
+#: shown as tooltips in field tables.
+ACCESS_EXPLANATIONS = {
+    AccessType.na: "Not accessible",
+    AccessType.rw: "Readable and writable",
+    AccessType.r: "Read-only",
+    AccessType.w: "Write-only",
+    AccessType.rw1: "Readable and writable. After a reset occurs, can only be written once.",
+    AccessType.w1: "Write-only. After a reset occurs, can only be written once.",
+    OnReadType.rclr: "Cleared on read",
+    OnReadType.rset: "Set on read",
+    OnReadType.ruser: "User-defined read side-effect",
+    OnWriteType.woset: "Bitwise write one to set",
+    OnWriteType.woclr: "Bitwise write one to clear",
+    OnWriteType.wot: "Bitwise write one to toggle",
+    OnWriteType.wzs: "Bitwise write zero to set",
+    OnWriteType.wzc: "Bitwise write zero to clear",
+    OnWriteType.wzt: "Bitwise write zero to toggle",
+    OnWriteType.wclr: "All bits are cleared on write",
+    OnWriteType.wset: "All bits are set on write",
+    OnWriteType.wuser: "Write modification is user-defined",
+}
 
 def link_to_option(argument) -> str:
     return directives.choice(argument, ("html", "doc"))
@@ -240,13 +264,7 @@ class RDLDocNodeDirective(SphinxDirective):
             else:
                 bitrange = f"[{field.msb}:{field.lsb}]"
 
-            access = field.get_property("sw").name
-            onread = field.get_property("onread")
-            onwrite = field.get_property("onwrite")
-            if onread:
-                access += f", {onread.name}"
-            if onwrite:
-                access += f", {onwrite.name}"
+            access = self.get_field_access(field)
 
             reset_value = field.get_property("reset")
             if reset_value is None:
@@ -287,6 +305,30 @@ class RDLDocNodeDirective(SphinxDirective):
 
         return [fl, desc_paragraph, table.as_node(), def_list]
 
+
+    def get_field_access(self, field: FieldNode) -> nodes.paragraph:
+        """
+        Build the "Access" cell of a field table row: the sw, onread, and
+        onwrite properties, with an explanation of each as a tooltip.
+        """
+        values = [field.get_property("sw")]
+        onread = field.get_property("onread")
+        if onread:
+            values.append(onread)
+        onwrite = field.get_property("onwrite")
+        if onwrite:
+            values.append(onwrite)
+
+        p = nodes.paragraph()
+        for i, value in enumerate(values):
+            if i:
+                p += nodes.Text(", ")
+            explanation = ACCESS_EXPLANATIONS.get(value)
+            if explanation:
+                p += nodes.abbreviation(value.name, value.name, explanation=explanation)
+            else:
+                p += nodes.Text(value.name)
+        return p
 
     def get_field_id(self, field: FieldNode) -> str:
         """

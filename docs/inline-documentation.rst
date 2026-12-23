@@ -16,6 +16,8 @@ if the desired output is PDF.
     identifier in the table links to the field's description below the table.
     Cross-references to a field link to its description, or to its row in the
     table if it has no description.
+    Hovering over a field's access type (such as ``rw`` or ``woclr``) shows an
+    explanation of it.
 
     .. rubric:: Options
 
