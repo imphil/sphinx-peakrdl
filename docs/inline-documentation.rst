@@ -12,6 +12,11 @@ if the desired output is PDF.
 
     Inserts the full documentation for the register model node referenced by ``path``.
 
+    For registers, this includes a table of the register's fields. Each field's
+    identifier in the table links to the field's description below the table.
+    Cross-references to a field link to its description, or to its row in the
+    table if it has no description.
+
     .. rubric:: Options
 
     .. rst:directive:option:: wrap-section:

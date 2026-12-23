@@ -64,3 +64,4 @@ explicitly choose which documentation target the link will point to.
 
 * Using :rst:role:`rdl:ref` links to the HTML output by default: :rdl:ref:`my_soc.thingamabob.status`
 * Using :rst:role:`rdl:doc-ref` will prefer linking to the inline docs, if they exist: :rdl:doc-ref:`my_soc.thingamabob.status`
+* Fields link to their entry in the inline docs of their register: :rdl:doc-ref:`my_soc.thingamabob.ctrl.en`

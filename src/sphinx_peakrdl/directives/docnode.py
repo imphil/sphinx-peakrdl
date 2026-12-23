@@ -8,7 +8,7 @@ from sphinx import addnodes
 from docutils import nodes
 from docutils.parsers.rst import directives
 
-from systemrdl.node import Node, RegNode, AddressableNode, SignalNode, RootNode
+from systemrdl.node import Node, RegNode, FieldNode, AddressableNode, SignalNode, RootNode
 from systemrdl.rdltypes.references import PropertyReference
 from systemrdl.source_ref import FileSourceRef, DetailedFileSourceRef
 
@@ -260,7 +260,7 @@ class RDLDocNodeDirective(SphinxDirective):
             else:
                 reset = self.get_rdl_xref(reset_value)
 
-            row = [bitrange, field.inst_name, access]
+            row = [bitrange, self.get_field_identifier(field), access]
             if show_reset:
                 row.append(reset)
             row.append(field.get_property("name", default="-"))
@@ -277,6 +277,7 @@ class RDLDocNodeDirective(SphinxDirective):
             def_list.append(dli)
 
             dl_term = nodes.term(text = field.inst_name)
+            dl_term["ids"] = [self.get_field_id(field)]
             dl_def = nodes.definition()
             dl_def_p = self.get_rdl_desc(field)
             dl_def.append(dl_def_p)
@@ -286,6 +287,35 @@ class RDLDocNodeDirective(SphinxDirective):
 
         return [fl, desc_paragraph, table.as_node(), def_list]
 
+
+    def get_field_id(self, field: FieldNode) -> str:
+        """
+        Get the anchor id of a field's documentation, and record it in the
+        domain so that cross-references to the field can link to it.
+        """
+        ref_id = field.get_path(array_suffix="", empty_array_suffix="")
+        self.domain.data["rdl_docnodes"][ref_id] = self.env.docname
+        return ref_id
+
+    def get_field_identifier(self, field: FieldNode) -> nodes.paragraph:
+        """
+        Build the "Identifier" cell of a field table row.
+
+        If the field has a description, link to it. Otherwise make the cell
+        itself the field's anchor.
+        """
+        p = nodes.paragraph()
+        if field.get_property("desc"):
+            ref = nodes.reference(
+                "", field.inst_name,
+                internal=True,
+                refid=field.get_path(array_suffix="", empty_array_suffix=""),
+            )
+            p += ref
+        else:
+            p += nodes.target("", "", ids=[self.get_field_id(field)])
+            p += nodes.Text(field.inst_name)
+        return p
 
     def make_rdl_grouplike_doc(self, rdl_node: AddressableNode) -> Sequence[nodes.Element]:
         # Info Field List Header
