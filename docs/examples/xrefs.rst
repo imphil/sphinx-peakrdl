@@ -56,6 +56,17 @@ By default, a link's text will match the text used in the cross-reference.
 
 
 
+References without a role
+--------------------------
+
+RDL paths also resolve in references that do not use one of the PeakRDL roles,
+for example the generic ``any`` role:
+
+    Check :any:`my_soc.thingamabob.status` for errors.
+
+    Check :any:`the status register <my_soc.thingamabob.status>` for errors.
+
+
 Controlling where a link takes you
 ----------------------------------
 

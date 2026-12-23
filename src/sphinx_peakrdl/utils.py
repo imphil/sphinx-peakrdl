@@ -15,6 +15,10 @@ from . import design_state as DS
 
 def lookup_rdl_node(target: str, relative_to_path: Optional[str] = None) -> Optional[Node]:
 
+    if DS.root_node is None:
+        # No register model loaded
+        return None
+
     if relative_to_path is not None:
         relative_to_node = DS.root_node.find_by_path(relative_to_path)
     else:

@@ -1,4 +1,4 @@
-from typing import Optional, Set, Dict, Any
+from typing import Optional, Set, Dict, Any, List, Tuple
 
 from docutils.nodes import Element
 from sphinx.domains import Domain
@@ -62,9 +62,29 @@ class PeakRDLDomain(Domain):
         if rdl_node is None:
             return None
 
-        # Build link
         target_type: str = node.get("rdl:target-type", self.env.config.peakrdl_default_link_to)
+        return self.make_refnode(builder, fromdocname, contnode, rdl_node, target_type)
 
+    def resolve_any_xref(self, env, fromdocname, builder, target, node, contnode) -> List[Tuple[str, Element]]:
+        """
+        Resolve references that do not specify a role, such as the ``any``
+        role, or MyST Markdown links (``[text](#my_soc.my_block.my_reg)``).
+        These are resolved like :rst:role:`rdl:ref`.
+        """
+        rdl_node = lookup_rdl_node(target, node.get("rdl:relative-to"))
+        if rdl_node is None:
+            return []
+
+        target_type: str = self.env.config.peakrdl_default_link_to
+        refnode = self.make_refnode(builder, fromdocname, contnode, rdl_node, target_type)
+        if refnode is None:
+            return []
+        return [("rdl:ref", refnode)]
+
+    def make_refnode(self, builder, fromdocname, contnode, rdl_node: Node, target_type: str) -> Optional[Element]:
+        """
+        Build a link to rdl_node, preferring the given target type ("html" or "doc")
+        """
         if target_type == "html":
             # User prefers a link to PeakRDL-html output
             if self.html_is_available(builder.name):
@@ -83,6 +103,7 @@ class PeakRDLDomain(Domain):
                 return self.make_html_refnode(builder, fromdocname, contnode, rdl_node)
             else:
                 return None
+        return None
 
 
     def make_html_refnode(self, builder, fromdocname, contnode, rdl_node: Node) -> nodes.reference:
