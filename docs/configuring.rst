@@ -29,6 +29,9 @@ PeakRDL compilation settings
     List of input files to process. Files shall be listed in dependency-order to
     ensure child components declared before instantiated.
 
+    Documents containing :rst:dir:`rdl:docnode` or :rst:dir:`rdl:doctree`
+    directives are rebuilt when one of these files changes.
+
 
 .. confval:: peakrdl_incdirs
     :type: :code-py:`list[str]`

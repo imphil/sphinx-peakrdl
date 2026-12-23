@@ -1,3 +1,4 @@
+import os
 from typing import Sequence, Optional, List, Tuple
 
 from sphinx.domains import Domain
@@ -42,7 +43,19 @@ class RDLDocNodeDirective(SphinxDirective):
     def domain(self) -> Domain:
         return self.env.get_domain("rdl")
 
+    def note_input_dependencies(self) -> None:
+        """
+        Record the PeakRDL input files as dependencies of the current document,
+        so that Sphinx reads the document again when one of them changes.
+        """
+        for file in self.config.peakrdl_input_files:
+            # Input files are opened relative to the working directory, see
+            # build.compile_input_callback()
+            self.env.note_dependency(os.path.abspath(file))
+
     def run(self) -> Sequence[nodes.Node]:
+        self.note_input_dependencies()
+
         # Resolve options
         if "no-wrap-section" in self.options:
             self.options["wrap-section"] = False

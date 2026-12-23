@@ -20,6 +20,8 @@ class RDLDocTreeDirective(RDLDocNodeDirective):
     }
 
     def run(self) -> Sequence[nodes.Node]:
+        self.note_input_dependencies()
+
         # Try to lookup node
         relative_to_path: Optional[str] = self.env.ref_context.get("rdl:relative-to")
         rdl_node = lookup_rdl_node(self.target, relative_to_path)
