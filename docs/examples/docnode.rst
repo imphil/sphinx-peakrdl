@@ -21,3 +21,20 @@ For example, one could insert the reference for the top-level SoC address layout
 --------------------------------------------------------------------------------
 
 .. rdl:docnode:: my_soc
+
+--------------------------------------------------------------------------------
+
+Register docnodes show a table of the register's fields. If the register model
+does not specify reset values, the "Reset" column can be hidden ...
+
+.. code-block:: rst
+
+    .. rdl:docnode:: my_soc.uart.status
+        :no-reset-column:
+
+... which produces the following output:
+
+--------------------------------------------------------------------------------
+
+.. rdl:docnode:: my_soc.uart.status
+    :no-reset-column:

@@ -12,6 +12,13 @@ if the desired output is PDF.
 
     Inserts the full documentation for the register model node referenced by ``path``.
 
+    For registers, this includes a table of the register's fields. Each field's
+    identifier in the table links to the field's description below the table.
+    Cross-references to a field link to its description, or to its row in the
+    table if it has no description.
+    Hovering over a field's access type (such as ``rw`` or ``woclr``) shows an
+    explanation of it.
+
     .. rubric:: Options
 
     .. rst:directive:option:: wrap-section:
@@ -27,6 +34,20 @@ if the desired output is PDF.
 
         If this option is not specified, behavior is determined by the
         :confval:`peakrdl_doc_wrap_section` setting.
+
+    .. rst:directive:option:: reset-column:
+
+        If set, shows the "Reset" column in register field tables.
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
+
+    .. rst:directive:option:: no-reset-column:
+
+        If set, hides the "Reset" column in register field tables.
+        This is useful if the register model does not specify reset values.
+
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
 
     .. rst:directive:option:: link-to:
 
@@ -44,6 +65,20 @@ if the desired output is PDF.
     generate all child docnodes recursively.
 
     .. rubric:: Options
+
+    .. rst:directive:option:: reset-column:
+
+        If set, shows the "Reset" column in register field tables.
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
+
+    .. rst:directive:option:: no-reset-column:
+
+        If set, hides the "Reset" column in register field tables.
+        This is useful if the register model does not specify reset values.
+
+        If this option is not specified, behavior is determined by the
+        :confval:`peakrdl_doc_reset_column` setting.
 
     .. rst:directive:option:: link-to:
 

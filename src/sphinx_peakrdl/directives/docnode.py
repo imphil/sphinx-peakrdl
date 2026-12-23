@@ -9,6 +9,7 @@ from docutils import nodes
 from docutils.parsers.rst import directives
 
 from systemrdl.node import Node, RegNode, FieldNode, AddressableNode, SignalNode, RootNode
+from systemrdl.rdltypes import AccessType, OnReadType, OnWriteType
 from systemrdl.rdltypes.references import PropertyReference
 from systemrdl.source_ref import FileSourceRef, DetailedFileSourceRef
 
@@ -31,6 +32,29 @@ def fields_in_display_order(rdl_node: RegNode) -> "list[FieldNode]":
         return list(fields)
     return list(reversed(fields))
 
+#: Explanations of the values of the sw, onread, and onwrite field properties,
+#: shown as tooltips in field tables.
+ACCESS_EXPLANATIONS = {
+    AccessType.na: "Not accessible",
+    AccessType.rw: "Readable and writable",
+    AccessType.r: "Read-only",
+    AccessType.w: "Write-only",
+    AccessType.rw1: "Readable and writable. After a reset occurs, can only be written once.",
+    AccessType.w1: "Write-only. After a reset occurs, can only be written once.",
+    OnReadType.rclr: "Cleared on read",
+    OnReadType.rset: "Set on read",
+    OnReadType.ruser: "User-defined read side-effect",
+    OnWriteType.woset: "Bitwise write one to set",
+    OnWriteType.woclr: "Bitwise write one to clear",
+    OnWriteType.wot: "Bitwise write one to toggle",
+    OnWriteType.wzs: "Bitwise write zero to set",
+    OnWriteType.wzc: "Bitwise write zero to clear",
+    OnWriteType.wzt: "Bitwise write zero to toggle",
+    OnWriteType.wclr: "All bits are cleared on write",
+    OnWriteType.wset: "All bits are set on write",
+    OnWriteType.wuser: "Write modification is user-defined",
+}
+
 def link_to_option(argument) -> str:
     return directives.choice(argument, ("html", "doc"))
 
@@ -43,6 +67,7 @@ class RDLDocNodeDirective(SphinxDirective):
 
     option_spec = {
         "wrap-section": directives.flag, "no-wrap-section": directives.flag,
+        "reset-column": directives.flag, "no-reset-column": directives.flag,
         "link-to": link_to_option,
     }
 
@@ -54,14 +79,24 @@ class RDLDocNodeDirective(SphinxDirective):
     def domain(self) -> Domain:
         return self.env.get_domain("rdl")
 
-    def run(self) -> Sequence[nodes.Node]:
-        # Resolve options
-        if "no-wrap-section" in self.options:
-            self.options["wrap-section"] = False
-        elif "wrap-section" in self.options:
-            self.options["wrap-section"] = True
+    def resolve_flag_option(self, name: str, default: bool) -> None:
+        """
+        Resolve a pair of ``name``/``no-name`` flag options into a boolean
+        ``self.options[name]``, falling back to ``default`` if neither is given.
+        """
+        if f"no-{name}" in self.options:
+            self.options[name] = False
+        elif name in self.options:
+            self.options[name] = True
         else:
-            self.options["wrap-section"] = self.config.peakrdl_doc_wrap_section
+            self.options[name] = default
+
+    def resolve_options(self) -> None:
+        self.resolve_flag_option("wrap-section", self.config.peakrdl_doc_wrap_section)
+        self.resolve_flag_option("reset-column", self.config.peakrdl_doc_reset_column)
+
+    def run(self) -> Sequence[nodes.Node]:
+        self.resolve_options()
 
         # Try to lookup node
         relative_to_path: Optional[str] = self.env.ref_context.get("rdl:relative-to")
@@ -229,7 +264,11 @@ class RDLDocNodeDirective(SphinxDirective):
         desc_paragraph = self.get_rdl_desc(rdl_node)
 
         # Field Table
-        table = Table(["Bits", "Identifier", "Access", "Reset", "Name"])
+        show_reset = self.options["reset-column"]
+        if show_reset:
+            table = Table(["Bits", "Identifier", "Access", "Reset", "Name"])
+        else:
+            table = Table(["Bits", "Identifier", "Access", "Name"])
         for field in fields_in_display_order(rdl_node):
             # Is actual field
             if field.width == 1:
@@ -237,13 +276,7 @@ class RDLDocNodeDirective(SphinxDirective):
             else:
                 bitrange = f"[{field.msb}:{field.lsb}]"
 
-            access = field.get_property("sw").name
-            onread = field.get_property("onread")
-            onwrite = field.get_property("onwrite")
-            if onread:
-                access += f", {onread.name}"
-            if onwrite:
-                access += f", {onwrite.name}"
+            access = self.get_field_access(field)
 
             reset_value = field.get_property("reset")
             if reset_value is None:
@@ -257,13 +290,11 @@ class RDLDocNodeDirective(SphinxDirective):
             else:
                 reset = self.get_rdl_xref(reset_value)
 
-            table.add_row([
-                bitrange,
-                field.inst_name,
-                access,
-                reset,
-                field.get_property("name", default="-"),
-            ])
+            row = [bitrange, self.get_field_identifier(field), access]
+            if show_reset:
+                row.append(reset)
+            row.append(field.get_property("name", default="-"))
+            table.add_row(row)
 
         # Field descriptions
         def_list = nodes.definition_list()
@@ -276,6 +307,7 @@ class RDLDocNodeDirective(SphinxDirective):
             def_list.append(dli)
 
             dl_term = nodes.term(text = field.inst_name)
+            dl_term["ids"] = [self.get_field_id(field)]
             dl_def = nodes.definition()
             dl_def_p = self.get_rdl_desc(field)
             dl_def.append(dl_def_p)
@@ -285,6 +317,59 @@ class RDLDocNodeDirective(SphinxDirective):
 
         return [fl, desc_paragraph, table.as_node(), def_list]
 
+
+    def get_field_access(self, field: FieldNode) -> nodes.paragraph:
+        """
+        Build the "Access" cell of a field table row: the sw, onread, and
+        onwrite properties, with an explanation of each as a tooltip.
+        """
+        values = [field.get_property("sw")]
+        onread = field.get_property("onread")
+        if onread:
+            values.append(onread)
+        onwrite = field.get_property("onwrite")
+        if onwrite:
+            values.append(onwrite)
+
+        p = nodes.paragraph()
+        for i, value in enumerate(values):
+            if i:
+                p += nodes.Text(", ")
+            explanation = ACCESS_EXPLANATIONS.get(value)
+            if explanation:
+                p += nodes.abbreviation(value.name, value.name, explanation=explanation)
+            else:
+                p += nodes.Text(value.name)
+        return p
+
+    def get_field_id(self, field: FieldNode) -> str:
+        """
+        Get the anchor id of a field's documentation, and record it in the
+        domain so that cross-references to the field can link to it.
+        """
+        ref_id = field.get_path(array_suffix="", empty_array_suffix="")
+        self.domain.data["rdl_docnodes"][ref_id] = self.env.docname
+        return ref_id
+
+    def get_field_identifier(self, field: FieldNode) -> nodes.paragraph:
+        """
+        Build the "Identifier" cell of a field table row.
+
+        If the field has a description, link to it. Otherwise make the cell
+        itself the field's anchor.
+        """
+        p = nodes.paragraph()
+        if field.get_property("desc"):
+            ref = nodes.reference(
+                "", field.inst_name,
+                internal=True,
+                refid=field.get_path(array_suffix="", empty_array_suffix=""),
+            )
+            p += ref
+        else:
+            p += nodes.target("", "", ids=[self.get_field_id(field)])
+            p += nodes.Text(field.inst_name)
+        return p
 
     def make_rdl_grouplike_doc(self, rdl_node: AddressableNode) -> Sequence[nodes.Element]:
         # Info Field List Header
